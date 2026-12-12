@@ -4,13 +4,11 @@ By [Chema Gonzalez](https://github.com/chemag), 2020-09-11
 
 
 # 1. Rationale
-This document describes h265nal, a simpler H265 NAL unit parser.
-
-Final goal it to create a binary that accepts a file in h265 Annex B format
-(.265) and dumps the contents of the parsed NALs.
-
-[h264nal](https://github.com/chemag/h264nal) is a similar project to parse
-H264 NAL units.
+Similar projects include [h264nal](https://github.com/chemag/h264nal),
+[h266nal](https://github.com/chemag/h266nal),
+[vp9hdr](https://github.com/chemag/vp9hdr),
+[av1obu](https://github.com/chemag/av1obu), and
+[av2obu](https://github.com/chemag/av2obu).
 
 
 # 2. Install Instructions
