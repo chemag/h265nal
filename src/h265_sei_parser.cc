@@ -175,21 +175,21 @@ H265SeiUserDataUnregisteredParser::parse_payload(BitBuffer* bit_buffer,
   if (!bit_buffer->ReadBits(32, bits_tmp)) {
     return nullptr;
   }
-  payload_state->uuid_iso_iec_11578_1 |= (uint64_t)bits_tmp << 32;
+  payload_state->uuid_iso_iec_11578_1 |= (uint64_t)bits_tmp << 32U;
   if (!bit_buffer->ReadBits(32, bits_tmp)) {
     return nullptr;
   }
-  payload_state->uuid_iso_iec_11578_1 |= (uint64_t)bits_tmp << 0;
+  payload_state->uuid_iso_iec_11578_1 |= (uint64_t)bits_tmp << 0U;
 
   payload_state->uuid_iso_iec_11578_2 = 0;
   if (!bit_buffer->ReadBits(32, bits_tmp)) {
     return nullptr;
   }
-  payload_state->uuid_iso_iec_11578_2 |= (uint64_t)bits_tmp << 32;
+  payload_state->uuid_iso_iec_11578_2 |= (uint64_t)bits_tmp << 32U;
   if (!bit_buffer->ReadBits(32, bits_tmp)) {
     return nullptr;
   }
-  payload_state->uuid_iso_iec_11578_2 |= (uint64_t)bits_tmp << 0;
+  payload_state->uuid_iso_iec_11578_2 |= (uint64_t)bits_tmp << 0U;
 
   remaining_payload_size -= 16;
 
@@ -523,8 +523,8 @@ H265SeiColourRemappingInfoParser::parse_payload(BitBuffer* bit_buffer,
           static_cast<uint8_t>(num_val_minus1);
 
       if (payload_state->pre_lut_num_val_minus1[c] > 0) {
-        uint32_t bit_depth_used = static_cast<uint32_t>(
-            ((payload_state->colour_remap_input_bit_depth + 7) >> 3) << 3);
+        uint32_t input_depth = payload_state->colour_remap_input_bit_depth;
+        uint32_t bit_depth_used = ((input_depth + 7U) >> 3U) << 3U;
         for (uint32_t i = 0; i <= payload_state->pre_lut_num_val_minus1[c];
              i++) {
           // pre_lut_coded_value[c][i]  u(v)
@@ -589,8 +589,8 @@ H265SeiColourRemappingInfoParser::parse_payload(BitBuffer* bit_buffer,
           static_cast<uint8_t>(num_val_minus1);
 
       if (payload_state->post_lut_num_val_minus1[c] > 0) {
-        uint32_t bit_depth_used = static_cast<uint32_t>(
-            ((payload_state->colour_remap_output_bit_depth + 7) >> 3) << 3);
+        uint32_t output_depth = payload_state->colour_remap_output_bit_depth;
+        uint32_t bit_depth_used = ((output_depth + 7U) >> 3U) << 3U;
         for (uint32_t i = 0; i <= payload_state->post_lut_num_val_minus1[c];
              i++) {
           // post_lut_coded_value[c][i]  u(v)
@@ -847,9 +847,9 @@ void H265SeiUserDataUnregisteredParser::H265SeiUserDataUnregisteredState::fdump(
   fprintf(outfp,
           "uuid_iso_iec_11578: %08" PRIx64 "-%04" PRIx64 "-%04" PRIx64
           "-%04" PRIx64 "-%012" PRIx64,
-          uuid_iso_iec_11578_1 >> 32, (uuid_iso_iec_11578_1 >> 16) & 0xffff,
-          (uuid_iso_iec_11578_1 >> 0) & 0xffff, uuid_iso_iec_11578_2 >> 48,
-          uuid_iso_iec_11578_2 & 0x0000ffffffffffff);
+          uuid_iso_iec_11578_1 >> 32U, (uuid_iso_iec_11578_1 >> 16U) & 0xffffU,
+          (uuid_iso_iec_11578_1 >> 0U) & 0xffffU, uuid_iso_iec_11578_2 >> 48U,
+          uuid_iso_iec_11578_2 & 0x0000ffffffffffffU);
 
   fdump_indent_level(outfp, indent_level);
   fprintf(outfp, "payload_size: %zu", payload.size());

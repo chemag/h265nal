@@ -35,7 +35,7 @@ bool read_nalu_length(const uint8_t* data, size_t data_length,
   }
   *nalu_length = 0;
   for (size_t i = 0; i < nalu_length_bytes; ++i) {
-    *nalu_length = (*nalu_length << 8) + data[i];
+    *nalu_length = (*nalu_length << 8U) + data[i];
   }
   return true;
 }

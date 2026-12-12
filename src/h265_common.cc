@@ -616,7 +616,7 @@ bool more_rbsp_data(BitBuffer* bit_buffer) {
   }
   // and then check for the actual values to be 100..000
   bool is_rbsp_trailing_bits =
-      (remaining_bits == (unsigned int)(1 << (remaining_bitcount - 1)));
+      (remaining_bits == (1U << (remaining_bitcount - 1)));
 
   // if the actual values to be 100..000, we are already at the
   // rbsp_trailing_bits, which means there is no more RBSP data
@@ -718,7 +718,7 @@ std::shared_ptr<NaluChecksum> NaluChecksum::GetNaluChecksum(
   }
 
   // check if there are unread bytes
-  int i = 0;
+  uint32_t i = 0;
   uint8_t val8 = 0;
   val = 0;
   // The loop above consumes whole 32 bit words, so at most 3 bytes are
@@ -741,9 +741,9 @@ std::shared_ptr<NaluChecksum> NaluChecksum::GetNaluChecksum(
 
   // add back carry outs from top 32 bits to low 32 bits
   // add hi 32 to low 32
-  sum = (sum >> 32) + (sum & 0xffffffff);
+  sum = (sum >> 32U) + (sum & 0xffffffff);
   // add carry
-  sum += (sum >> 32);
+  sum += (sum >> 32U);
   // truncate to 32 bits and get one's complement. sum is 64 bits wide, so
   // dropping the top half is the truncation the comment above describes,
   // not an accident.

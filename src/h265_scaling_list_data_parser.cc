@@ -74,7 +74,7 @@ H265ScalingListDataParser::ParseScalingListData(
       } else {
         uint32_t nextCoef = 8;
         uint32_t coefNum =
-            std::min(64U, static_cast<uint32_t>(1 << (4 + (sizeId << 1))));
+            std::min(64U, static_cast<uint32_t>(1U << (4 + (sizeId << 1U))));
         if (sizeId > 1) {
           // scaling_list_dc_coef_minus8[sizeId - 2][matrixId]  se(v)
           if (!bit_buffer->ReadSignedExponentialGolomb(

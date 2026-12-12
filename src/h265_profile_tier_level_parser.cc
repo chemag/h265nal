@@ -230,7 +230,7 @@ H265ProfileInfoParser::ParseProfileInfo(BitBuffer* bit_buffer) noexcept {
         return nullptr;
       }
       profile_info->reserved_zero_33bits =
-          ((uint64_t)bits_tmp_hi << 32) | bits_tmp;
+          ((uint64_t)bits_tmp_hi << 32U) | bits_tmp;
     } else {
       // reserved_zero_34bits  u(34)
       if (!bit_buffer->ReadBits(2, bits_tmp_hi)) {
@@ -240,7 +240,7 @@ H265ProfileInfoParser::ParseProfileInfo(BitBuffer* bit_buffer) noexcept {
         return nullptr;
       }
       profile_info->reserved_zero_34bits =
-          ((uint64_t)bits_tmp_hi << 32) | bits_tmp;
+          ((uint64_t)bits_tmp_hi << 32U) | bits_tmp;
     }
   } else if (profile_info->profile_idc == 2 ||
              profile_info->profile_compatibility_flag[2] == 1) {
@@ -261,7 +261,7 @@ H265ProfileInfoParser::ParseProfileInfo(BitBuffer* bit_buffer) noexcept {
       return nullptr;
     }
     profile_info->reserved_zero_35bits =
-        ((uint64_t)bits_tmp_hi << 32) | bits_tmp;
+        ((uint64_t)bits_tmp_hi << 32U) | bits_tmp;
   } else {
     // reserved_zero_43bits  u(43)
     if (!bit_buffer->ReadBits(11, bits_tmp_hi)) {
@@ -271,7 +271,7 @@ H265ProfileInfoParser::ParseProfileInfo(BitBuffer* bit_buffer) noexcept {
       return nullptr;
     }
     profile_info->reserved_zero_43bits =
-        ((uint64_t)bits_tmp_hi << 32) | bits_tmp;
+        ((uint64_t)bits_tmp_hi << 32U) | bits_tmp;
   }
   // get profile type
   profile_info->profile_type = profile_info->GetProfileType();

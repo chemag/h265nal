@@ -892,12 +892,12 @@ uint32_t H265SpsParser::SpsState::getCtbLog2SizeY() const noexcept {
 
 uint32_t H265SpsParser::SpsState::getMinCbSizeY() const noexcept {
   // Rec. ITU-T H.265 v5 (02/2018) Page 79, Equation (7-12)
-  return 1 << getMinCbLog2SizeY();
+  return 1U << getMinCbLog2SizeY();
 }
 
 uint32_t H265SpsParser::SpsState::getCtbSizeY() const noexcept {
   // Rec. ITU-T H.265 v5 (02/2018) Page 79, Equation (7-13)
-  return 1 << getCtbLog2SizeY();
+  return 1U << getCtbLog2SizeY();
 }
 
 uint32_t H265SpsParser::SpsState::getPicWidthInMinCbsY() const noexcept {

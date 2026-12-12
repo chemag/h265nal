@@ -30,7 +30,7 @@ namespace h265nal {
 // Returns the lowest (right-most) |bit_count| bits in |byte|.
 uint8_t LowestBits(uint8_t byte, size_t bit_count) {
   RTC_DCHECK_LE(bit_count, 8);
-  return byte & ((1 << bit_count) - 1);
+  return static_cast<uint8_t>(byte & ((1U << bit_count) - 1U));
 }
 
 // Returns the highest (left-most) |bit_count| bits in |byte|, shifted to the
@@ -40,12 +40,13 @@ uint8_t HighestBits(uint8_t byte, size_t bit_count) {
   uint8_t shift = 8 - static_cast<uint8_t>(bit_count);
   // 0xFF promotes to int before the shift; the truncation back to uint8_t
   // is the point of the mask, not an accident.
-  uint8_t mask = static_cast<uint8_t>(0xFF << shift);
-  return (byte & mask) >> shift;
+  uint8_t mask = static_cast<uint8_t>(0xFFU << shift);
+  uint8_t masked = static_cast<uint8_t>(byte & mask);
+  return static_cast<uint8_t>(masked >> shift);
 }
 
 // Returns the highest byte of |val| in a uint8_t.
-uint8_t HighestByte(uint64_t val) { return static_cast<uint8_t>(val >> 56); }
+uint8_t HighestByte(uint64_t val) { return static_cast<uint8_t>(val >> 56U); }
 
 // Returns the result of writing partial data from |source|, of
 // |source_bit_count| size in the highest bits, to |target| at
@@ -58,13 +59,15 @@ uint8_t WritePartialByte(uint8_t source, size_t source_bit_count,
   // Generate a mask for just the bits we're going to overwrite, so:
   uint8_t mask =
       // The number of bits we want, in the most significant bits...
-      static_cast<uint8_t>(0xFF << (8 - source_bit_count))
+      static_cast<uint8_t>(0xFFU << (8 - source_bit_count))
       // ...shifted over to the target offset from the most signficant bit.
       >> target_bit_offset;
 
   // We want the target, with the bits we'll overwrite masked off, or'ed with
   // the bits from the source we want.
-  return (target & ~mask) | (source >> target_bit_offset);
+  uint32_t kept = static_cast<uint32_t>(target) & ~static_cast<uint32_t>(mask);
+  uint32_t written = static_cast<uint32_t>(source) >> target_bit_offset;
+  return static_cast<uint8_t>(kept | written);
 }
 
 // Counts the number of bits used in the binary representation of val.
@@ -72,7 +75,7 @@ size_t CountBits(uint64_t val) {
   size_t bit_count = 0;
   while (val != 0) {
     bit_count++;
-    val >>= 1;
+    val >>= 1U;
   }
   return bit_count;
 }
@@ -141,7 +144,7 @@ bool BitBuffer::PeekBits(size_t bit_count, uint32_t& val) {
   // full bytes as we can into bits.
   bit_count -= remaining_bits_in_current_byte;
   while (bit_count >= 8) {
-    bits = (bits << 8) | *bytes++;
+    bits = (bits << 8U) | *bytes++;
     bit_count -= 8;
   }
   // Whatever we have left is smaller than a byte, so grab just the bits we need
@@ -177,7 +180,7 @@ bool BitBuffer::PeekBits(size_t bit_count, uint64_t& val) {
   // full bytes as we can into bits.
   bit_count -= remaining_bits_in_current_byte;
   while (bit_count >= 8) {
-    bits = (bits << 8) | *bytes++;
+    bits = (bits << 8U) | *bytes++;
     bit_count -= 8;
   }
   // Whatever we have left is smaller than a byte, so grab just the bits we need
@@ -228,7 +231,7 @@ bool BitBuffer::ConsumeBits(size_t bit_count) {
 
 bool BitBuffer::ReadNonSymmetric(uint32_t num_values, uint32_t& val) {
   RTC_DCHECK_GT(num_values, 0);
-  RTC_DCHECK_LE(num_values, uint32_t{1} << 31);
+  RTC_DCHECK_LE(num_values, uint32_t{1} << 31U);
   size_t count_bits = CountBits(num_values);
   uint32_t num_min_bits_values = (uint32_t{1} << count_bits) - num_values;
 
@@ -245,7 +248,7 @@ bool BitBuffer::ReadNonSymmetric(uint32_t num_values, uint32_t& val) {
     return false;
   }
 
-  val = (val << 1) + extra_bit - num_min_bits_values;
+  val = (val << 1U) + extra_bit - num_min_bits_values;
   return true;
 }
 
@@ -299,7 +302,7 @@ bool BitBuffer::ReadSignedExponentialGolomb(int32_t& val) {
   // an int32_t, since the extremes are k == UINT32_MAX - 2 giving
   // +INT32_MAX and k == UINT32_MAX - 1 giving -INT32_MAX, and the largest
   // odd k plus one is UINT32_MAX - 1, so the addition cannot wrap either.
-  if ((unsigned_val & 1) == 0) {
+  if ((unsigned_val & 1U) == 0) {
     val = -static_cast<int32_t>(unsigned_val / 2);
   } else {
     val = static_cast<int32_t>((unsigned_val + 1) / 2);
@@ -371,7 +374,7 @@ bool BitBufferWriter::WriteBits(uint64_t val, size_t bit_count) {
   bit_count -= bits_in_first_byte;
   while (bit_count >= 8) {
     *bytes++ = HighestByte(val);
-    val <<= 8;
+    val <<= 8U;
     bit_count -= 8;
   }
 
@@ -387,7 +390,7 @@ bool BitBufferWriter::WriteBits(uint64_t val, size_t bit_count) {
 
 bool BitBufferWriter::WriteNonSymmetric(uint32_t val, uint32_t num_values) {
   RTC_DCHECK_LT(val, num_values);
-  RTC_DCHECK_LE(num_values, uint32_t{1} << 31);
+  RTC_DCHECK_LE(num_values, uint32_t{1} << 31U);
   size_t count_bits = CountBits(num_values);
   uint32_t num_min_bits_values = (uint32_t{1} << count_bits) - num_values;
 
@@ -399,7 +402,7 @@ bool BitBufferWriter::WriteNonSymmetric(uint32_t val, uint32_t num_values) {
 size_t BitBufferWriter::SizeNonSymmetricBits(uint32_t val,
                                              uint32_t num_values) {
   RTC_DCHECK_LT(val, num_values);
-  RTC_DCHECK_LE(num_values, uint32_t{1} << 31);
+  RTC_DCHECK_LE(num_values, uint32_t{1} << 31U);
   size_t count_bits = CountBits(num_values);
   uint32_t num_min_bits_values = (uint32_t{1} << count_bits) - num_values;
 
