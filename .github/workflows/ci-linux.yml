@@ -41,6 +41,42 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure --parallel 4
 
+  debug-small-footprint:
+    name: debug (${{ matrix.compiler }}, small footprint)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            cc: gcc
+            cxx: g++
+          - compiler: clang
+            cc: clang
+            cxx: clang++
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang libgtest-dev libgmock-dev
+      # H265NAL_SMALL_FOOTPRINT drops FDUMP_DEFINE, RTP_DEFINE, and
+      # FPRINT_ERRORS: build and test that configuration too.
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_C_COMPILER=${{ matrix.cc }} \
+            -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+            -DH265NAL_SMALL_FOOTPRINT=ON \
+            -DBUILD_CLANG_FUZZER=OFF
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --parallel 4
+
   debug-32bit:
     name: debug (gcc, 32-bit)
     runs-on: ubuntu-24.04
