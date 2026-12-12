@@ -21,12 +21,14 @@ namespace h265nal {
 // You can find it on this page:
 // https://tools.ietf.org/html/rfc7798#section-4.4.2
 
-// Unpack RBSP and parse RTP AP state from the supplied buffer.
+// Parse RTP AP state from the supplied buffer. Unlike the other parsers,
+// the buffer is not unpacked as a whole: the NALU sizes count the escaped
+// bytes of each aggregated NAL unit, so each NAL unit is unpacked on its
+// own.
 std::unique_ptr<H265RtpApParser::RtpApState> H265RtpApParser::ParseRtpAp(
     const uint8_t* data, size_t length,
     struct H265BitstreamParserState* bitstream_parser_state) noexcept {
-  std::vector<uint8_t> unpacked_buffer = UnescapeRbsp(data, length);
-  BitBuffer bit_buffer(unpacked_buffer.data(), unpacked_buffer.size());
+  BitBuffer bit_buffer(data, length);
   return ParseRtpAp(&bit_buffer, bitstream_parser_state);
 }
 
@@ -61,9 +63,22 @@ std::unique_ptr<H265RtpApParser::RtpApState> H265RtpApParser::ParseRtpAp(
     }
     rtp_ap->nal_unit_sizes.push_back(nalu_size);
 
+    // Each aggregation unit is parsed from its own buffer, and the main
+    // buffer is moved past it: the NAL unit payload parsers do not read
+    // whole NAL units (e.g. the slice data is not parsed), so the next
+    // aggregation unit cannot start where the parser stopped.
+    std::vector<uint8_t> nal_unit(nalu_size);
+    if (!bit_buffer->ReadBytes(nalu_size, nal_unit.data())) {
+      return nullptr;
+    }
+    std::vector<uint8_t> unpacked_nal_unit =
+        UnescapeRbsp(nal_unit.data(), nal_unit.size());
+    BitBuffer nal_unit_bit_buffer(unpacked_nal_unit.data(),
+                                  unpacked_nal_unit.size());
+
     // NALU header
     rtp_ap->nal_unit_headers.push_back(
-        H265NalUnitHeaderParser::ParseNalUnitHeader(bit_buffer));
+        H265NalUnitHeaderParser::ParseNalUnitHeader(&nal_unit_bit_buffer));
     if (rtp_ap->nal_unit_headers.back() == nullptr) {
 #ifdef FPRINT_ERRORS
       fprintf(stderr, "error: cannot ParseNalUnitHeader in rtp ap\n");
@@ -74,7 +89,8 @@ std::unique_ptr<H265RtpApParser::RtpApState> H265RtpApParser::ParseRtpAp(
     // NALU payload
     rtp_ap->nal_unit_payloads.push_back(
         H265NalUnitPayloadParser::ParseNalUnitPayload(
-            bit_buffer, rtp_ap->nal_unit_headers.back()->nal_unit_type,
+            &nal_unit_bit_buffer,
+            rtp_ap->nal_unit_headers.back()->nal_unit_type,
             bitstream_parser_state));
     if (rtp_ap->nal_unit_payloads.back() == nullptr) {
       return nullptr;

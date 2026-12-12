@@ -23,6 +23,13 @@ namespace h265nal {
 std::unique_ptr<H265RtpParser::RtpState> H265RtpParser::ParseRtp(
     const uint8_t* data, size_t length,
     struct H265BitstreamParserState* bitstream_parser_state) noexcept {
+  // an AP is not unpacked as a whole (see H265RtpApParser::ParseRtpAp())
+  NalUnitType nal_unit_type;
+  if (H265NalUnitHeaderParser::GetNalUnitType(data, length, nal_unit_type) &&
+      nal_unit_type == AP) {
+    BitBuffer bit_buffer(data, length);
+    return ParseRtp(&bit_buffer, bitstream_parser_state);
+  }
   std::vector<uint8_t> unpacked_buffer = UnescapeRbsp(data, length);
   BitBuffer bit_buffer(unpacked_buffer.data(), unpacked_buffer.size());
   return ParseRtp(&bit_buffer, bitstream_parser_state);

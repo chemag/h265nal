@@ -46,7 +46,8 @@ class H265RtpApParser {
         nal_unit_payloads;
   };
 
-  // Unpack RBSP and parse RTP AP state from the supplied buffer.
+  // Parse RTP AP state from the supplied buffer. The buffer is not unpacked
+  // as a whole: each aggregated NAL unit is unpacked on its own.
   static std::unique_ptr<RtpApState> ParseRtpAp(
       const uint8_t* data, size_t length,
       struct H265BitstreamParserState* bitstream_parser_state) noexcept;
