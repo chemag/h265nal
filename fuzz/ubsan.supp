@@ -1,0 +1,27 @@
+# UBSan suppressions for the fuzz build (BUILD_CLANG_FUZZER), for reports
+# inside libstdc++ headers, where the library's own unsigned arithmetic
+# wraps on purpose. They are not bugs in this code, and a suppression only
+# matches a report whose location is in the named file, so a wrap in our
+# own sources is still reported. Use with (from the source root):
+#
+#   UBSAN_OPTIONS=suppressions=fuzz/ubsan.supp
+#
+# UBSan applies suppressions to recoverable checks only (in this build:
+# unsigned-integer-overflow, implicit-conversion, unsigned-shift-base, and
+# float-divide-by-zero); the fatal ones abort regardless.
+
+# std::__do_uninit_fill_n() loops with "for (; __n--; ...)", whose last
+# test computes 0 - 1 in the size type: every std::vector(n, value) and
+# vector::assign(n, value)
+unsigned-integer-overflow:stl_uninitialized.h
+
+# __gnu_cxx::__exchange_and_add_single() adds a negative int to an
+# unsigned copy of the count "so that overflow is well defined": every
+# shared_ptr release in a single-threaded process (libstdc++ 16)
+unsigned-integer-overflow:atomicity.h
+implicit-integer-sign-change:atomicity.h
+
+# std::basic_string::_S_compare() subtracts the 2 lengths in size_type:
+# every comparison of a shorter string with a longer one (reached from
+# gtest in the instrumented unit tests)
+unsigned-integer-overflow:basic_string.h
