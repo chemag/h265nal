@@ -14,6 +14,21 @@
 
 namespace h265nal {
 
+namespace {
+
+// The checksum bytes, as uint8_t, to compare them with ElementsAreArray() of
+// int literals. As a std::vector<char>, the literals above 0x7f were narrowed
+// to negative char values (an implicit int to char conversion that changes
+// the value, which UBSan reports in the fuzz build).
+std::vector<uint8_t> ChecksumBytes(
+    const std::shared_ptr<NaluChecksum>& checksum) {
+  const uint8_t* bytes =
+      reinterpret_cast<const uint8_t*>(checksum->GetChecksum());
+  return std::vector<uint8_t>(bytes, bytes + checksum->GetLength());
+}
+
+}  // namespace
+
 class H265BitstreamParserTest : public ::testing::Test {
  public:
   H265BitstreamParserTest() {}
@@ -80,11 +95,8 @@ TEST_F(H265BitstreamParserTest, TestSampleBitstream) {
   EXPECT_EQ(0, bitstream->nal_units[index]->nal_unit_header->nuh_layer_id);
   EXPECT_EQ(
       1, bitstream->nal_units[index]->nal_unit_header->nuh_temporal_id_plus1);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0xbf, 0xa2, 0x45, 0x94}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0xbf, 0xa2, 0x45, 0x94}));
 
   // check the 2nd NAL unit
   index += 1;
@@ -95,11 +107,8 @@ TEST_F(H265BitstreamParserTest, TestSampleBitstream) {
   EXPECT_EQ(0, bitstream->nal_units[index]->nal_unit_header->nuh_layer_id);
   EXPECT_EQ(
       1, bitstream->nal_units[index]->nal_unit_header->nuh_temporal_id_plus1);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0x00, 0x3d, 0xc2, 0x9d}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0x00, 0x3d, 0xc2, 0x9d}));
 
   // check the 3rd NAL unit
   index += 1;
@@ -110,11 +119,8 @@ TEST_F(H265BitstreamParserTest, TestSampleBitstream) {
   EXPECT_EQ(0, bitstream->nal_units[index]->nal_unit_header->nuh_layer_id);
   EXPECT_EQ(
       1, bitstream->nal_units[index]->nal_unit_header->nuh_temporal_id_plus1);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0xfb, 0xfc, 0x2f, 0x0b}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0xfb, 0xfc, 0x2f, 0x0b}));
 
   // check the 4th NAL unit
   index += 1;
@@ -125,11 +131,8 @@ TEST_F(H265BitstreamParserTest, TestSampleBitstream) {
   EXPECT_EQ(0, bitstream->nal_units[index]->nal_unit_header->nuh_layer_id);
   EXPECT_EQ(
       1, bitstream->nal_units[index]->nal_unit_header->nuh_temporal_id_plus1);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0x6c, 0x88, 0x0c, 0xe4}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0x6c, 0x88, 0x0c, 0xe4}));
 }
 
 TEST_F(H265BitstreamParserTest, TestSampleBitstreamAlt) {
@@ -153,11 +156,8 @@ TEST_F(H265BitstreamParserTest, TestSampleBitstreamAlt) {
   EXPECT_EQ(counter, bitstream->nal_units[index]->offset);
   EXPECT_EQ(length, bitstream->nal_units[index]->length);
   EXPECT_EQ(20, bitstream->nal_units[index]->parsed_length);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0xbf, 0xa2, 0x45, 0x94}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0xbf, 0xa2, 0x45, 0x94}));
 
   index += 1;
   counter += length;
@@ -167,11 +167,8 @@ TEST_F(H265BitstreamParserTest, TestSampleBitstreamAlt) {
   EXPECT_EQ(counter, bitstream->nal_units[index]->offset);
   EXPECT_EQ(length, bitstream->nal_units[index]->length);
   EXPECT_EQ(36, bitstream->nal_units[index]->parsed_length);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0x00, 0x3d, 0xc2, 0x9d}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0x00, 0x3d, 0xc2, 0x9d}));
   index += 1;
   counter += length;
   // 3rd NAL unit
@@ -180,11 +177,8 @@ TEST_F(H265BitstreamParserTest, TestSampleBitstreamAlt) {
   EXPECT_EQ(counter, bitstream->nal_units[index]->offset);
   EXPECT_EQ(length, bitstream->nal_units[index]->length);
   EXPECT_EQ(7, bitstream->nal_units[index]->parsed_length);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0xfb, 0xfc, 0x2f, 0x0b}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0xfb, 0xfc, 0x2f, 0x0b}));
   index += 1;
   counter += length;
   // 4th NAL unit
@@ -193,11 +187,8 @@ TEST_F(H265BitstreamParserTest, TestSampleBitstreamAlt) {
   EXPECT_EQ(counter, bitstream->nal_units[index]->offset);
   EXPECT_EQ(length, bitstream->nal_units[index]->length);
   EXPECT_EQ(5, bitstream->nal_units[index]->parsed_length);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0x6c, 0x88, 0x0c, 0xe4}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0x6c, 0x88, 0x0c, 0xe4}));
   // index += 1;
   // counter += length;
 }
@@ -310,11 +301,8 @@ TEST_F(H265BitstreamParserTest, TestMultipleBuffers) {
   EXPECT_EQ(0, bitstream->nal_units[index]->nal_unit_header->nuh_layer_id);
   EXPECT_EQ(
       1, bitstream->nal_units[index]->nal_unit_header->nuh_temporal_id_plus1);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0xbf, 0xa2, 0x45, 0x94}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0xbf, 0xa2, 0x45, 0x94}));
 
   // check the 2nd NAL unit
   index += 1;
@@ -325,11 +313,8 @@ TEST_F(H265BitstreamParserTest, TestMultipleBuffers) {
   EXPECT_EQ(0, bitstream->nal_units[index]->nal_unit_header->nuh_layer_id);
   EXPECT_EQ(
       1, bitstream->nal_units[index]->nal_unit_header->nuh_temporal_id_plus1);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0x00, 0x3d, 0xc2, 0x9d}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0x00, 0x3d, 0xc2, 0x9d}));
 
   // check the 3rd NAL unit
   index += 1;
@@ -340,11 +325,8 @@ TEST_F(H265BitstreamParserTest, TestMultipleBuffers) {
   EXPECT_EQ(0, bitstream->nal_units[index]->nal_unit_header->nuh_layer_id);
   EXPECT_EQ(
       1, bitstream->nal_units[index]->nal_unit_header->nuh_temporal_id_plus1);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0xfb, 0xfc, 0x2f, 0x0b}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0xfb, 0xfc, 0x2f, 0x0b}));
 
   // check the 4th NAL unit
   index += 1;
@@ -355,11 +337,8 @@ TEST_F(H265BitstreamParserTest, TestMultipleBuffers) {
   EXPECT_EQ(0, bitstream->nal_units[index]->nal_unit_header->nuh_layer_id);
   EXPECT_EQ(
       1, bitstream->nal_units[index]->nal_unit_header->nuh_temporal_id_plus1);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0x09, 0x54, 0xa9, 0x47}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0x09, 0x54, 0xa9, 0x47}));
 
   // 1. parse buffer1
   bitstream = H265BitstreamParser::ParseBitstream(buffer1, arraysize(buffer1),
@@ -379,11 +358,8 @@ TEST_F(H265BitstreamParserTest, TestMultipleBuffers) {
   EXPECT_EQ(0, bitstream->nal_units[index]->nal_unit_header->nuh_layer_id);
   EXPECT_EQ(
       1, bitstream->nal_units[index]->nal_unit_header->nuh_temporal_id_plus1);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0xd9, 0xbf, 0xa1, 0xe8}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0xd9, 0xbf, 0xa1, 0xe8}));
 
   // 2. parse buffer2
   bitstream = H265BitstreamParser::ParseBitstream(buffer2, arraysize(buffer2),
@@ -403,11 +379,8 @@ TEST_F(H265BitstreamParserTest, TestMultipleBuffers) {
   EXPECT_EQ(0, bitstream->nal_units[index]->nal_unit_header->nuh_layer_id);
   EXPECT_EQ(
       1, bitstream->nal_units[index]->nal_unit_header->nuh_temporal_id_plus1);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0x82, 0x2a, 0xff, 0x1c}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0x82, 0x2a, 0xff, 0x1c}));
 }
 
 TEST_F(H265BitstreamParserTest, TestMultipleBuffersGetSliceQpY) {

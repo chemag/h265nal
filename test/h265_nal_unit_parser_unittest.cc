@@ -13,6 +13,21 @@
 
 namespace h265nal {
 
+namespace {
+
+// The checksum bytes, as uint8_t, to compare them with ElementsAreArray() of
+// int literals. As a std::vector<char>, the literals above 0x7f were narrowed
+// to negative char values (an implicit int to char conversion that changes
+// the value, which UBSan reports in the fuzz build).
+std::vector<uint8_t> ChecksumBytes(
+    const std::shared_ptr<NaluChecksum>& checksum) {
+  const uint8_t* bytes =
+      reinterpret_cast<const uint8_t*>(checksum->GetChecksum());
+  return std::vector<uint8_t>(bytes, bytes + checksum->GetLength());
+}
+
+}  // namespace
+
 class H265NalUnitParserTest : public ::testing::Test {
  public:
   H265NalUnitParserTest() {}
@@ -40,9 +55,7 @@ TEST_F(H265NalUnitParserTest, TestSampleNalUnit) {
   EXPECT_EQ(20, nal_unit->parsed_length);
 
   // check the checksum
-  EXPECT_THAT(std::vector<char>(nal_unit->checksum->GetChecksum(),
-                                nal_unit->checksum->GetChecksum() +
-                                    nal_unit->checksum->GetLength()),
+  EXPECT_THAT(ChecksumBytes(nal_unit->checksum),
               ::testing::ElementsAreArray({0xbf, 0xa2, 0x45, 0x94}));
 
   // test the checksum's ascii dumper
