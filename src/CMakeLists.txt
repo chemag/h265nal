@@ -1,7 +1,7 @@
 # add executable
 #add_executable(main main.cc)
 
-option(H265NAL_SMALL_FOOTPRINT, "xmall footprint build")
+option(H265NAL_SMALL_FOOTPRINT "small footprint build" OFF)
 
 if(H265NAL_SMALL_FOOTPRINT)
   message(STATUS "src: small footprint selected")
