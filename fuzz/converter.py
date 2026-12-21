@@ -132,8 +132,13 @@ def parse_input(lines, debug):
             data_mode = True
             lines_data.append([])
             continue
-        elif line == '};\n':
+        elif data_mode and line.rstrip().endswith('};'):
+            # end of the buffer. clang-format puts the closing brace on
+            # the line of the last bytes when they fit, so this cannot
+            # look for a line that is just "};"
+            lines_data[-1].append(line)
             data_mode = False
+            continue
         elif 'fuzzer::conv: begin' in line:
             # begin code mode
             data_mode = False
