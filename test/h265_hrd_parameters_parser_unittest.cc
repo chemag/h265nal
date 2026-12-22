@@ -74,4 +74,32 @@ TEST_F(H265HrdParametersParserTest, TestSampleHrdParameters) {
               ::testing::ElementsAreArray({0}));
 }
 
+TEST_F(H265HrdParametersParserTest, TestFixedPicRateGeneralInfersWithinCvs) {
+  // NAL HRD only. After the common fields, the sublayer bits are
+  // 1 | 010 | 1 | 011 | 00100 | 1: general flag, duration minus 1 (1),
+  // CPB count minus 1 (0), bitrate minus 1 (2), CPB size minus 1 (3), CBR flag.
+  const uint8_t buffer[] = {0x80, 0x17, 0xbd, 0xea, 0xc9};
+  BitBuffer bit_buffer(buffer, arraysize(buffer));
+  auto hrd_parameters = H265HrdParametersParser::ParseHrdParameters(
+      &bit_buffer, /*commonInfPresentFlag=*/1, /*maxNumSubLayersMinus1=*/0);
+  ASSERT_NE(nullptr, hrd_parameters);
+
+  EXPECT_THAT(hrd_parameters->fixed_pic_rate_general_flag,
+              ::testing::ElementsAre(1u));
+  EXPECT_THAT(hrd_parameters->fixed_pic_rate_within_cvs_flag,
+              ::testing::ElementsAre(1u));
+  EXPECT_THAT(hrd_parameters->elemental_duration_in_tc_minus1,
+              ::testing::ElementsAre(1u));
+  EXPECT_THAT(hrd_parameters->low_delay_hrd_flag, ::testing::ElementsAre(0u));
+  EXPECT_THAT(hrd_parameters->cpb_cnt_minus1, ::testing::ElementsAre(0u));
+
+  const auto& sub_layers = hrd_parameters->sub_layer_hrd_parameters_vector;
+  ASSERT_EQ(1u, sub_layers.size());
+  ASSERT_NE(nullptr, sub_layers[0]);
+  EXPECT_THAT(sub_layers[0]->bit_rate_value_minus1, ::testing::ElementsAre(2u));
+  EXPECT_THAT(sub_layers[0]->cpb_size_value_minus1, ::testing::ElementsAre(3u));
+  EXPECT_THAT(sub_layers[0]->cbr_flag, ::testing::ElementsAre(1u));
+  EXPECT_EQ(0u, bit_buffer.RemainingBitCount());
+}
+
 }  // namespace h265nal
